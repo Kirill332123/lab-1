@@ -1,4 +1,4 @@
-"""Спираль из методических указаний и отдельная реконструкция линии PNG."""
+"""Модель спирали по методическим указаниям, вариант № 1."""
 STATES = dict(INIT="Начальное", UP="Движение вверх", LEFT="Движение влево",
               DOWN="Движение вниз", RIGHT="Движение вправо", STOP="Остановка")
 ACTIONS = {"Разворот вверх": "t.setheading(90)", "Разворот влево": "t.setheading(180)",
@@ -7,7 +7,7 @@ ACTIONS = {"Разворот вверх": "t.setheading(90)", "Разворот 
 MOVING = ("UP", "LEFT", "DOWN", "RIGHT")
 PROCESS = "t.forward(10)"
 UP, LEFT, DOWN, RIGHT, NEXT = ACTIONS
-# Целевая модель для каждой из двух постановок.
+# Переходы по разделам 4.1–4.6 методических указаний.
 METHOD = [
     ("INIT", "UP", "True", [UP]),
     ("UP", "LEFT", "y >= turn", [LEFT]),
@@ -15,14 +15,6 @@ METHOD = [
     ("DOWN", "RIGHT", "y <= -turn", [RIGHT]),
     ("RIGHT", "UP", "x >= turn", [UP, NEXT]),
     ("UP", "STOP", "turn > num_turns", []),
-]
-PICTURE = [
-    ("INIT", "LEFT", "True", [LEFT]),
-    ("LEFT", "DOWN", "x <= -2 - turn", [DOWN]),
-    ("DOWN", "RIGHT", "y <= -2 - turn", [RIGHT]),
-    ("RIGHT", "UP", "x >= 2 + turn and turn < 5", [UP]),
-    ("UP", "LEFT", "y >= 2 + turn", [NEXT, LEFT]),
-    ("RIGHT", "STOP", "x >= 7 and turn == 5", [UP]),
 ]
 
 def catalog(pattern):
@@ -45,15 +37,14 @@ def validate(rows, pattern):
                              + (", ".join(acts) or "без вызовов") + ".")
     return rows
 
-def generate_code(rows, picture=False, num_turns=7):
-    validate(rows, PICTURE if picture else METHOD)
+def generate_code(rows, num_turns=7):
+    validate(rows, METHOD)
     if type(num_turns) is not int or not 1 <= num_turns <= 15:
         raise ValueError("Задайте от 1 до 15 витков.")
-    head = "Сравнение с рисунком" if picture else "Спираль по методическим указаниям"
+    head = "Спираль по методическим указаниям"
     lines = [f'"""{head}. Вариант № 1."""', 'import turtle', '', '', 'def draw(t):',
-             '    state = "INIT"', '    turn = ' + ('0' if picture else '1')]
-    if not picture:
-        lines.append(f'    num_turns = {num_turns}')
+             '    state = "INIT"', '    turn = 1']
+    lines.append(f'    num_turns = {num_turns}')
     lines += ['    steps = 0', '    while state != "STOP":',
               '        x = round(t.xcor() / 10)', '        y = round(t.ycor() / 10)',
               '        # Условие остановки проверяем до шага.']

@@ -1,35 +1,27 @@
 """Запуск из корня проекта командой python -m streamlit run streamlit/robot.py"""
 import streamlit as st
-from robot_model import (METHOD, PICTURE, MOVING, ACTIONS, PROCESS, catalog,
+from robot_model import (METHOD, MOVING, ACTIONS, PROCESS, catalog,
                          create_transitions, generate_code, validate)
 from graph import render
 
 st.set_page_config(page_title="Модель робота",layout="wide")
 st.title("Траектория робота · вариант № 1")
-mode = st.radio("Источник траектории", ["Методические указания", "Рисунок для сравнения"], horizontal=True)
-pic = mode.startswith("Рисунок")
-pattern = PICTURE if pic else METHOD
-options = catalog(pattern)
-pairs = [(a,b) for a,b,_,_ in pattern]
+options = catalog(METHOD)
+pairs = [(a,b) for a,b,_,_ in METHOD]
 ss = st.session_state
 
 def reset(full):
-    ss.mode_now = mode
     ss.objects = {k:set(v) if full else set() for k,v in options.items()}
     ss.links = list(pairs) if full else []
     ss.moving = list(MOVING) if full else []
-    ss.trans = {(a,b):(c,v[:]) for a,b,c,v in pattern} if full else {}
+    ss.trans = {(a,b):(c,v[:]) for a,b,c,v in METHOD} if full else {}
     ss.rev = ss.get("rev",0)+1
     ss.pop("source",None)
 
-if ss.get("mode_now") != mode:
+if "objects" not in ss:
     reset(True)
-if pic:
-    st.info("Только для сопоставления с PNG. Старт влево, стрелка обозначает курс вверх.")
-    limit = 7
-else:
-    limit = st.number_input("Число витков (num_turns)",1,15,7)
-    st.caption("Начало в (0, 0), turn = 1. Условия проверяются перед перемещением.")
+limit = st.number_input("Число витков (num_turns)",1,15,7)
+st.caption("Начало в (0, 0), turn = 1. Условия проверяются перед перемещением.")
 a,b = st.columns(2)
 a.button("Удалить модель",on_click=reset,args=(False,))
 b.button("Загрузить готовую модель",on_click=reset,args=(True,))
@@ -73,8 +65,8 @@ st.subheader("4. Условия и действия")
 if any(ss.objects[k]!=set(v) for k,v in options.items()):
     st.warning("Создайте все условия и действия в разделе 1.")
     st.stop()
-st.caption("Действия выполняются в порядке выбора. Для перехода UP → STOP по методичке список пуст.")
-if st.button("Заполнить по выбранному источнику"):
+st.caption("Действия выполняются в порядке выбора. Для перехода UP → STOP список пуст.")
+if st.button("Заполнить по методичке"):
     reset(True)
     st.rerun()
 rows=[]
@@ -88,7 +80,7 @@ for a,b in pairs:
     w=c3.multiselect("Вызывать",list(ACTIONS),default=acts,key="a"+key)
     rows.append((a,b,v,w))
 try:
-    validate(rows, pattern)
+    validate(rows, METHOD)
 except ValueError as err:
     st.warning(str(err))
     st.stop()
@@ -98,9 +90,9 @@ st.image(svg,width="stretch")
 st.download_button("Скачать схему",svg,"model.svg","image/svg+xml")
 st.subheader("Генерация кода на основе модели")
 if st.button("Сгенерировать код"):
-    ss.source=(limit,generate_code(rows,pic,limit))
+    ss.source=(limit,generate_code(rows,limit))
 if ss.get("source") and ss.source[0]==limit:
     code=ss.source[1]
     st.code(code,language="python")
     st.download_button("Скачать программу Turtle",code,
-                       "robot_picture.py" if pic else "robot_spiral.py","text/x-python")
+                       "robot_spiral.py","text/x-python")
